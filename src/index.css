@@ -126,6 +126,12 @@
     }
   }
 
+  @media (max-width: 1023px) {
+    body.has-standalone-public-nav {
+      padding-bottom: calc(100px + env(safe-area-inset-bottom));
+    }
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
     min-height: 100vh;
@@ -207,6 +213,10 @@ button:not(:disabled):not(.chatbot-trigger):hover::after,
 button:not(:disabled):not(.chatbot-trigger):focus-visible::after {
   opacity: 1;
   animation: site-button-shine 850ms cubic-bezier(0.2, 0.7, 0.2, 1) 1;
+}
+
+button.mobile-booking-nav-button::after {
+  display: none;
 }
 
 @keyframes site-button-shine {
@@ -324,6 +334,21 @@ button:not(:disabled):active,
   transform: scaleX(-1);
 }
 
+.hero-truck-drive {
+  transform-origin: center;
+  animation: hero-truck-driving 7s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes hero-truck-driving {
+  from {
+    transform: scale(1.08) translateX(2.5%);
+  }
+  to {
+    transform: scale(1.08) translateX(-2.5%);
+  }
+}
+
 .booking-hero-button:hover .hover-truck,
 .booking-hero-button:focus-visible .hover-truck {
   opacity: 1;
@@ -373,6 +398,12 @@ button:not(:disabled):active,
 
   .truck-brands-track {
     animation: none;
+  }
+
+  .hero-truck-drive {
+    animation: none;
+    transform: none;
+    will-change: auto;
   }
 }
 

@@ -374,7 +374,7 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
             <Reveal>
               <section dir="ltr" className="grid overflow-hidden bg-black text-white md:min-h-[430px] md:grid-cols-2">
                 <div className="relative aspect-[4/3] min-h-[230px] overflow-hidden sm:aspect-video md:aspect-auto md:min-h-[430px]">
-                  <img src={truckPhoto} alt="شاحنة فولفو" className="absolute inset-0 h-full w-full object-cover object-[center_55%]" />
+                  <img src={truckPhoto} alt="شاحنة فولفو" className="hero-truck-drive absolute inset-0 h-full w-full object-cover object-[center_55%]" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent md:bg-gradient-to-r md:from-transparent md:to-black/10" />
                   <Button onClick={() => setStep('form')} className="booking-hero-button absolute bottom-3 left-3 h-11 gap-2 rounded-full border-2 border-red-400 bg-red-600 px-4 text-sm font-black text-white shadow-xl hover:bg-red-700 sm:bottom-6 sm:left-6 sm:h-14 sm:px-8 sm:text-lg">
                     <Truck className="hover-truck h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />

@@ -1,7 +1,8 @@
-const CACHE_NAME = 'elwageh-shell-v12';
+const CACHE_NAME = 'elwageh-shell-v13';
 const APP_SHELL = [
   '/',
   '/repair-booking',
+  '/brand-logo.png',
   '/app-launch.wav',
   '/app-launch.aac',
   '/manifest.webmanifest',

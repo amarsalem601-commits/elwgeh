@@ -12,7 +12,7 @@ export const BRANCHES = [
   {
     city: 'كفر الزيات',
     address: 'الطريق السريع، أمام شركة النيل، الدلجمون',
-    mapUrl: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('الدلجمون كفر الزيات شركة النيل'),
+    mapUrl: 'https://www.google.com/maps/place/30%C2%B048%2749.9%22N+30%C2%B049%2750.1%22E/@30.8138632,30.8327792,17z/data=!3m1!4b1!4m4!3m3!8m2!3d30.8138632!4d30.8305905?hl=ar',
   },
   {
     city: 'ميت غمر',

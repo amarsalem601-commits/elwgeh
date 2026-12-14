@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowDownToLine, Calendar, Ellipsis, Home, MapPin, Menu, Package, Phone, ShoppingBag, Users, X } from 'lucide-react';
+import { ArrowDownToLine, Calendar, CalendarPlus, Ellipsis, Home, MapPin, Menu, Package, Phone, ShoppingBag, Users, X } from 'lucide-react';
 import logo from '@/assets/el-wageh-brand.png';
 
 interface PublicSiteHeaderProps {
@@ -16,6 +16,7 @@ const navigation = [
   { path: '/branches', label: 'فروعنا', icon: MapPin },
   { path: '/contact', label: 'تواصل معنا', icon: Phone },
 ];
+const moreNavigation = navigation.filter(({ path }) => path !== '/home' && path !== '/branches');
 
 const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings }) => {
   const navigate = useNavigate();
@@ -25,6 +26,10 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
   const [isStandalone, setIsStandalone] = useState(
     () => window.matchMedia('(display-mode: standalone)').matches
   );
+  const [magnifiedIndex, setMagnifiedIndex] = useState<number | null>(null);
+  const mobileNavRef = useRef<HTMLElement | null>(null);
+  const pointerGestureRef = useRef<{ pointerId: number; startX: number; hasMoved: boolean } | null>(null);
+  const suppressClickUntilRef = useRef(0);
 
   useEffect(() => {
     const media = window.matchMedia('(display-mode: standalone)');
@@ -33,6 +38,12 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
     media.addEventListener('change', updateMode);
     return () => media.removeEventListener('change', updateMode);
   }, []);
+
+  useEffect(() => {
+    if (!isStandalone) return;
+    document.body.classList.add('has-standalone-public-nav');
+    return () => document.body.classList.remove('has-standalone-public-nav');
+  }, [isStandalone]);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -53,6 +64,100 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
   const isActive = (path: string) => {
     if (path === '/home') return location.pathname === '/home' && !location.hash;
     return location.pathname === path;
+  };
+  const isBookingsActive =
+    location.pathname === '/repair-booking' &&
+    new URLSearchParams(location.search).get('view') === 'bookings';
+  const isBookingActive =
+    location.pathname === '/repair-booking' && !isBookingsActive;
+  const isMoreActive = moreOpen || moreNavigation.some(({ path }) => isActive(path));
+
+  const getMobileNavIndex = (clientX: number) => {
+    const buttons = mobileNavRef.current?.querySelectorAll<HTMLButtonElement>('[data-mobile-nav-index]');
+    if (!buttons?.length) return null;
+
+    let closestIndex = 0;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    buttons.forEach((button, index) => {
+      const bounds = button.getBoundingClientRect();
+      const distance = Math.abs(clientX - (bounds.left + bounds.width / 2));
+      if (distance < closestDistance) {
+        closestIndex = index;
+        closestDistance = distance;
+      }
+    });
+    return closestIndex;
+  };
+
+  const activateMobileNavItem = (index: number, toggleMore = false) => {
+    switch (index) {
+      case 0:
+        navigateTo('/home');
+        break;
+      case 1:
+        showBookings();
+        break;
+      case 2:
+        book();
+        break;
+      case 3:
+        navigateTo('/branches');
+        break;
+      case 4:
+        setMoreOpen(open => (toggleMore ? !open : true));
+        break;
+    }
+  };
+
+  const handleMobileNavPointerDown = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const index = getMobileNavIndex(event.clientX);
+    if (index === null) return;
+
+    pointerGestureRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      hasMoved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setMagnifiedIndex(index);
+  };
+
+  const handleMobileNavPointerMove = (event: React.PointerEvent<HTMLElement>) => {
+    const gesture = pointerGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    if (Math.abs(event.clientX - gesture.startX) > 8) gesture.hasMoved = true;
+    const index = getMobileNavIndex(event.clientX);
+    if (index !== null) setMagnifiedIndex(index);
+  };
+
+  const handleMobileNavPointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    const gesture = pointerGestureRef.current;
+    if (!gesture || gesture.pointerId !== event.pointerId) return;
+
+    const index = getMobileNavIndex(event.clientX) ?? magnifiedIndex;
+    pointerGestureRef.current = null;
+    setMagnifiedIndex(null);
+    suppressClickUntilRef.current = Date.now() + 500;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (index !== null) activateMobileNavItem(index, !gesture.hasMoved);
+  };
+
+  const handleMobileNavPointerCancel = (event: React.PointerEvent<HTMLElement>) => {
+    if (pointerGestureRef.current?.pointerId !== event.pointerId) return;
+    pointerGestureRef.current = null;
+    setMagnifiedIndex(null);
+  };
+
+  const handleMobileNavClick = (index: number) => {
+    if (Date.now() < suppressClickUntilRef.current) {
+      suppressClickUntilRef.current = 0;
+      return;
+    }
+    activateMobileNavItem(index, true);
   };
 
   const navigateTo = (path: string) => {
@@ -180,87 +285,84 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
       <div aria-hidden="true" className={isStandalone ? 'hidden lg:block lg:h-[82px]' : 'h-[82px]'} />
 
       {isStandalone && <nav
+        ref={mobileNavRef}
         dir="rtl"
         aria-label="التنقل الرئيسي للموبايل"
-        className="fixed inset-x-0 bottom-0 z-[60] grid h-[68px] grid-cols-4 border-t border-slate-200 bg-white px-1 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(15,23,42,0.12)] lg:hidden"
+        onPointerDown={handleMobileNavPointerDown}
+        onPointerMove={handleMobileNavPointerMove}
+        onPointerUp={handleMobileNavPointerUp}
+        onPointerCancel={handleMobileNavPointerCancel}
+        className="fixed inset-x-3 bottom-3 z-[60] grid h-[76px] grid-cols-5 items-center rounded-[1.6rem] border border-white/10 bg-[#101010]/95 px-1 shadow-[0_8px_30px_rgba(0,0,0,0.32)] backdrop-blur-xl mb-[env(safe-area-inset-bottom)] touch-pan-y select-none lg:hidden"
       >
         <button
           type="button"
-          onClick={() => navigateTo('/home')}
-          aria-current={location.pathname === '/home' ? 'page' : undefined}
-          className={`relative flex flex-col items-center justify-center gap-1 font-cairo text-[11px] font-bold transition-colors ${
-            location.pathname === '/home' ? 'text-red-600' : 'text-slate-500'
+          data-mobile-nav-index={0}
+          onClick={() => handleMobileNavClick(0)}
+          aria-current={isActive('/home') ? 'page' : undefined}
+          className={`flex min-w-0 flex-col items-center justify-center gap-1 font-cairo text-[10px] font-bold transition-colors ${
+            isActive('/home') ? 'text-white' : 'text-white/55 hover:text-white'
           }`}
         >
-          {location.pathname === '/home' && <span className="absolute top-0 h-1 w-10 rounded-b-full bg-red-600" />}
-          <Home className="h-5 w-5" strokeWidth={location.pathname === '/home' ? 2.5 : 2} />
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 ${isActive('/home') ? 'bg-white/10 text-red-500' : ''} ${magnifiedIndex === 0 ? 'z-20 scale-125 -translate-y-1' : ''}`}>
+            <Home className="h-5 w-5" strokeWidth={isActive('/home') ? 2.5 : 2} />
+          </span>
           الرئيسية
         </button>
         <button
           type="button"
-          onClick={book}
-          aria-current={
-            location.pathname === '/repair-booking' &&
-            new URLSearchParams(location.search).get('view') !== 'bookings'
-              ? 'page'
-              : undefined
-          }
-          className={`relative flex flex-col items-center justify-center gap-1 font-cairo text-[11px] font-bold transition-colors ${
-            location.pathname === '/repair-booking' &&
-            new URLSearchParams(location.search).get('view') !== 'bookings'
-              ? 'text-red-600'
-              : 'text-slate-500'
+          data-mobile-nav-index={1}
+          onClick={() => handleMobileNavClick(1)}
+          aria-current={isBookingsActive ? 'page' : undefined}
+          className={`flex min-w-0 flex-col items-center justify-center gap-1 font-cairo text-[10px] font-bold transition-colors ${
+            isBookingsActive ? 'text-white' : 'text-white/55 hover:text-white'
           }`}
         >
-          {location.pathname === '/repair-booking' &&
-          new URLSearchParams(location.search).get('view') !== 'bookings' ? (
-            <span className="absolute top-0 h-1 w-10 rounded-b-full bg-red-600" />
-          ) : null}
-          <Calendar
-            className="h-5 w-5"
-            strokeWidth={
-              location.pathname === '/repair-booking' &&
-              new URLSearchParams(location.search).get('view') !== 'bookings'
-                ? 2.5
-                : 2
-            }
-          />
-          احجز الآن
-        </button>
-        <button
-          type="button"
-          onClick={showBookings}
-          aria-current={location.pathname === '/repair-booking' && new URLSearchParams(location.search).get('view') === 'bookings' ? 'page' : undefined}
-          className={`relative flex flex-col items-center justify-center gap-1 font-cairo text-[11px] font-bold transition-colors ${
-            location.pathname === '/repair-booking' && new URLSearchParams(location.search).get('view') === 'bookings'
-              ? 'text-red-600'
-              : 'text-slate-500'
-          }`}
-        >
-          {location.pathname === '/repair-booking' && new URLSearchParams(location.search).get('view') === 'bookings' && (
-            <span className="absolute top-0 h-1 w-10 rounded-b-full bg-red-600" />
-          )}
-          <ShoppingBag
-            className="h-5 w-5"
-            strokeWidth={location.pathname === '/repair-booking' && new URLSearchParams(location.search).get('view') === 'bookings' ? 2.5 : 2}
-          />
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 ${isBookingsActive ? 'bg-white/10 text-red-500' : ''} ${magnifiedIndex === 1 ? 'z-20 scale-125 -translate-y-1' : ''}`}>
+            <ShoppingBag className="h-5 w-5" strokeWidth={isBookingsActive ? 2.5 : 2} />
+          </span>
           حجوزاتي
         </button>
         <button
           type="button"
-          onClick={() => setMoreOpen(open => !open)}
-          aria-expanded={moreOpen}
-          aria-controls="public-mobile-more"
-          className={`relative flex flex-col items-center justify-center gap-1 font-cairo text-[11px] font-bold transition-colors ${
-            moreOpen || navigation.slice(1).some(({ path }) => isActive(path))
-              ? 'text-red-600'
-              : 'text-slate-500'
+          data-mobile-nav-index={2}
+          onClick={() => handleMobileNavClick(2)}
+          aria-current={isBookingActive ? 'page' : undefined}
+          className={`mobile-booking-nav-button !overflow-visible relative z-10 flex min-w-0 flex-col items-center justify-center gap-1 font-cairo text-[10px] font-black transition-colors ${
+            isBookingActive ? 'text-red-400' : 'text-white/75 hover:text-white'
           }`}
         >
-          {moreOpen || navigation.slice(1).some(({ path }) => isActive(path)) ? (
-            <span className="absolute top-0 h-1 w-10 rounded-b-full bg-red-600" />
-          ) : null}
-          {moreOpen ? <X className="h-5 w-5" /> : <Ellipsis className="h-5 w-5" />}
+          <span className={`-mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border-4 border-[#101010] bg-red-600 text-white shadow-lg shadow-red-950/40 transition-all duration-200 ${magnifiedIndex === 2 ? 'z-20 scale-125 -translate-y-1' : ''}`}>
+            <CalendarPlus className="h-6 w-6" strokeWidth={2.25} />
+          </span>
+          احجز الآن
+        </button>
+        <button
+          type="button"
+          data-mobile-nav-index={3}
+          onClick={() => handleMobileNavClick(3)}
+          aria-current={isActive('/branches') ? 'page' : undefined}
+          className={`flex min-w-0 flex-col items-center justify-center gap-1 font-cairo text-[10px] font-bold transition-colors ${
+            isActive('/branches') ? 'text-white' : 'text-white/55 hover:text-white'
+          }`}
+        >
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 ${isActive('/branches') ? 'bg-white/10 text-red-500' : ''} ${magnifiedIndex === 3 ? 'z-20 scale-125 -translate-y-1' : ''}`}>
+            <MapPin className="h-5 w-5" strokeWidth={isActive('/branches') ? 2.5 : 2} />
+          </span>
+          الفروع
+        </button>
+        <button
+          type="button"
+          data-mobile-nav-index={4}
+          onClick={() => handleMobileNavClick(4)}
+          aria-expanded={moreOpen}
+          aria-controls="public-mobile-more"
+          className={`flex min-w-0 flex-col items-center justify-center gap-1 font-cairo text-[10px] font-bold transition-colors ${
+            isMoreActive ? 'text-white' : 'text-white/55 hover:text-white'
+          }`}
+        >
+          <span className={`flex h-8 w-12 items-center justify-center rounded-full transition-all duration-200 ${isMoreActive ? 'bg-white/10 text-red-500' : ''} ${magnifiedIndex === 4 ? 'z-20 scale-125 -translate-y-1' : ''}`}>
+            {moreOpen ? <X className="h-5 w-5" /> : <Ellipsis className="h-5 w-5" />}
+          </span>
           المزيد
         </button>
       </nav>}
@@ -271,15 +373,15 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
             type="button"
             aria-label="إغلاق المزيد"
             onClick={() => setMoreOpen(false)}
-            className="fixed inset-0 z-[58] bg-slate-950/25 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-0 z-[58] bg-slate-950/35 backdrop-blur-[2px] lg:hidden"
           />
           <nav
             id="public-mobile-more"
             dir="rtl"
             aria-label="المزيد من الأقسام"
-            className="fixed bottom-[76px] left-3 right-3 z-[59] grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-[0_-12px_32px_rgba(15,23,42,0.18)] lg:hidden"
+            className="fixed bottom-24 left-3 right-3 z-[59] mb-[env(safe-area-inset-bottom)] grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#111]/95 p-3 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] backdrop-blur-xl lg:hidden"
           >
-            {navigation.slice(1).map(({ path, label, icon: Icon }) => (
+            {moreNavigation.map(({ path, label, icon: Icon }) => (
               <button
                 key={path}
                 type="button"
@@ -287,11 +389,11 @@ const PublicSiteHeader: React.FC<PublicSiteHeaderProps> = ({ onBook, onBookings 
                 aria-current={isActive(path) ? 'page' : undefined}
                 className={`flex min-h-14 items-center gap-3 rounded-xl border px-3 font-cairo text-sm font-bold transition-colors ${
                   isActive(path)
-                    ? 'border-red-200 bg-red-50 text-red-700'
-                    : 'border-slate-100 bg-slate-50 text-slate-700'
+                    ? 'border-red-500/30 bg-red-500/10 text-white'
+                    : 'border-white/10 bg-white/5 text-white/80'
                 }`}
               >
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isActive(path) ? 'bg-red-600 text-white' : 'bg-white text-red-600'}`}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${isActive(path) ? 'bg-red-600 text-white' : 'bg-white/10 text-red-400'}`}>
                   <Icon className="h-5 w-5" />
                 </span>
                 {label}
