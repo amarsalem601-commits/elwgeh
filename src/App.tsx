@@ -54,6 +54,7 @@ import AppRatingPrompt from "./components/AppRatingPrompt";
 import MobilePermissionsPrompt from "./components/MobilePermissionsPrompt";
 import AppLaunchTone from "./components/AppLaunchTone";
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
+import PullCordSwitch from "./components/PullCordSwitch";
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
@@ -165,13 +166,15 @@ const App = () => (
             <OfflineScreen>
               <Toaster />
               <BrowserRouter>
-                <AppLaunchTone />
-                <AppUpdatePrompt />
-                <AppLaunchSplash />
-                <InstallAppPrompt />
-                <AppRatingPrompt />
-                <MobilePermissionsPrompt />
-                <AppRoutes />
+                <PullCordSwitch>
+                  <AppLaunchTone />
+                  <AppUpdatePrompt />
+                  <AppLaunchSplash />
+                  <InstallAppPrompt />
+                  <AppRatingPrompt />
+                  <MobilePermissionsPrompt />
+                  <AppRoutes />
+                </PullCordSwitch>
               </BrowserRouter>
             </OfflineScreen>
           </TooltipProvider>

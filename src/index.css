@@ -604,6 +604,24 @@ a[href]:hover {
   }
 }
 
+.pull-cord-stretched {
+  animation: pull-cord-stretch 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pull-cord-handle {
+  animation: pull-cord-handle 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pull-cord-stretch {
+  0%, 100% { transform: scaleY(1); }
+  45% { transform: scaleY(1.32); }
+}
+
+@keyframes pull-cord-handle {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(20px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
