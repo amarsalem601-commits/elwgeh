@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Facebook, Instagram, MessageCircle, Music2, Phone, Youtube } from 'lucide-react';
 import brandLogo from '@/assets/el-wageh-brand.png';
 import { BRANCHES, CONTACT_BRANCHES } from '@/data/companyInfo';
+import { publicSocialLinks } from '@/data/publicSocialLinks';
 
 const PublicSiteFooter: React.FC = () => (
   <footer className="public-site-footer border-t border-white/10 bg-[#090909] text-white" dir="rtl">
@@ -20,7 +21,7 @@ const PublicSiteFooter: React.FC = () => (
         </p>
         <div className="flex items-center gap-2">
           <a
-            href="https://www.instagram.com/elwag.eh/"
+            href={publicSocialLinks.instagram}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="إنستجرام"
@@ -29,7 +30,7 @@ const PublicSiteFooter: React.FC = () => (
             <Instagram className="h-4 w-4" />
           </a>
           <a
-            href="https://web.facebook.com/profile.php?id=61596075775440"
+            href={publicSocialLinks.facebook}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="فيسبوك"
@@ -38,7 +39,7 @@ const PublicSiteFooter: React.FC = () => (
             <Facebook className="h-4 w-4" />
           </a>
           <a
-            href="https://wa.me/201224822011"
+            href={publicSocialLinks.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="واتساب"
@@ -50,7 +51,7 @@ const PublicSiteFooter: React.FC = () => (
             </span>
           </a>
           <a
-            href="https://www.youtube.com/@elwageh-v1o"
+            href={publicSocialLinks.youtube}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="يوتيوب"
@@ -59,7 +60,7 @@ const PublicSiteFooter: React.FC = () => (
             <Youtube className="h-4 w-4" />
           </a>
           <a
-            href="https://www.tiktok.com/@elwageh356"
+            href={publicSocialLinks.tiktok}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="تيك توك"

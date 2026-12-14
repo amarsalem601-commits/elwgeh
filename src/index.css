@@ -189,13 +189,13 @@ button:not(:disabled):hover,
   filter: brightness(1.03);
 }
 
-button:not(:disabled):not(.fixed):not(.absolute):not(.chatbot-trigger) {
+button:not(:disabled):not(.fixed):not(.absolute):not(.chatbot-trigger):not(.social-side-dock-toggle) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
 }
 
-button:not(:disabled):not(.chatbot-trigger)::after {
+button:not(:disabled):not(.chatbot-trigger):not(.social-side-dock-toggle)::after {
   content: '';
   position: absolute;
   z-index: 10;
@@ -209,8 +209,8 @@ button:not(:disabled):not(.chatbot-trigger)::after {
   opacity: 0;
 }
 
-button:not(:disabled):not(.chatbot-trigger):hover::after,
-button:not(:disabled):not(.chatbot-trigger):focus-visible::after {
+button:not(:disabled):not(.chatbot-trigger):not(.social-side-dock-toggle):hover::after,
+button:not(:disabled):not(.chatbot-trigger):not(.social-side-dock-toggle):focus-visible::after {
   opacity: 1;
   animation: site-button-shine 850ms cubic-bezier(0.2, 0.7, 0.2, 1) 1;
 }
@@ -291,32 +291,17 @@ button:not(:disabled):active,
   z-index: 20;
 }
 
-.chatbot-trigger {
-  position: fixed !important;
-  overflow: visible !important;
-  bottom: calc(4.25rem + env(safe-area-inset-bottom)) !important;
-  left: max(0.75rem, env(safe-area-inset-left)) !important;
-  right: auto !important;
-}
-
 .chatbot-panel {
   bottom: calc(5rem + env(safe-area-inset-bottom));
   left: max(0.75rem, env(safe-area-inset-left));
   right: auto;
+  animation: chatbot-panel-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 @media (min-width: 640px) {
   .chatbot-panel {
     bottom: calc(1.25rem + env(safe-area-inset-bottom));
     left: max(1.25rem, env(safe-area-inset-left));
-  }
-}
-
-@media (min-width: 768px) {
-  .chatbot-trigger {
-    top: 70%;
-    bottom: auto !important;
-    left: max(1.25rem, env(safe-area-inset-left)) !important;
   }
 }
 
@@ -385,9 +370,259 @@ button:not(:disabled):active,
   animation-play-state: paused;
 }
 
+.booking-hero-button {
+  animation: booking-hero-glow 2.8s ease-in-out infinite;
+}
+
+.hero-service-tile {
+  opacity: 0;
+  animation: home-service-enter 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 220ms ease;
+}
+
+.hero-service-tile:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 24px hsl(0 72% 51% / 0.16);
+}
+
+.hero-service-icon {
+  animation: home-service-icon 3.2s ease-in-out infinite;
+}
+
+.home-feature-photo {
+  transform-origin: center;
+  animation: home-photo-drift 24s ease-in-out infinite alternate;
+}
+
+.home-contact-card {
+  animation: home-contact-enter 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 220ms ease;
+}
+
+.home-contact-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 26px hsl(0 72% 51% / 0.1);
+}
+
+.chatbot-trigger {
+  isolation: isolate;
+  touch-action: none;
+}
+
+.chatbot-trigger::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: -7px;
+  border: 1px solid hsl(0 72% 51% / 0.65);
+  border-radius: inherit;
+  box-shadow: 0 0 16px hsl(0 72% 51% / 0.3);
+  pointer-events: none;
+  animation: chatbot-trigger-pulse 2.4s ease-out infinite;
+}
+
+.chatbot-trigger:not(:disabled):hover,
+.chatbot-trigger:not(:disabled):active {
+  transform: none;
+  filter: none;
+}
+
+.social-side-dock {
+  position: fixed;
+  z-index: 55;
+  top: 50%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  transform: translate(calc(100% - 3rem), -50%);
+  transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.social-side-dock.is-open {
+  transform: translate(0, -50%);
+}
+
+.social-side-dock-tray {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.625rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-right: 0;
+  border-radius: 1rem 0 0 1rem;
+  background: rgb(9 9 9 / 0.94);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.social-side-follow-label {
+  color: rgb(255 255 255 / 0.9);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.social-side-links {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.social-side-link {
+  display: inline-flex;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 999px;
+  color: rgb(255 255 255 / 0.86);
+  transition: transform 180ms ease, color 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.social-side-link:hover {
+  transform: translateY(-3px);
+  border-color: hsl(0 72% 51% / 0.75);
+  background: hsl(0 72% 51% / 0.16);
+  color: white;
+}
+
+.social-side-link:nth-child(2) {
+  color: #ff6868;
+}
+
+.social-side-link:nth-child(3) {
+  color: #25d366;
+}
+
+.social-side-link:nth-child(4) {
+  color: #7ab8ff;
+}
+
+.social-side-link:nth-child(5) {
+  color: #f3a5db;
+}
+
+.social-side-dock-toggle {
+  display: inline-flex;
+  width: 3rem;
+  height: 3.25rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-right: 0;
+  border-radius: 1rem 0 0 1rem;
+  background: hsl(0 72% 51%);
+  color: white;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+}
+
+.social-side-dock-toggle:not(:disabled):hover,
+.social-side-dock-toggle:not(:disabled):active {
+  transform: none;
+  filter: brightness(1.05);
+}
+
+.scroll-to-top {
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  animation: scroll-to-top-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (min-width: 640px) {
+  .scroll-to-top {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+}
+
 @keyframes truck-brands-scroll {
   to {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes booking-hero-glow {
+  0%, 100% {
+    box-shadow: 0 8px 20px hsl(0 72% 51% / 0.24);
+  }
+  50% {
+    box-shadow: 0 10px 32px hsl(0 72% 51% / 0.52);
+  }
+}
+
+@keyframes home-service-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes home-service-icon {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes home-photo-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes home-contact-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes chatbot-trigger-pulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.9);
+  }
+  80%, 100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes chatbot-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes scroll-to-top-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -404,6 +639,16 @@ button:not(:disabled):active,
     animation: none;
     transform: none;
     will-change: auto;
+  }
+
+  .hero-service-tile,
+  .home-contact-card {
+    animation-delay: 0ms !important;
+  }
+
+  .home-feature-photo {
+    animation: none;
+    transform: none;
   }
 }
 

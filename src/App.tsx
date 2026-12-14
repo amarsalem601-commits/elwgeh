@@ -55,9 +55,20 @@ import MobilePermissionsPrompt from "./components/MobilePermissionsPrompt";
 import AppLaunchTone from "./components/AppLaunchTone";
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import PullCordSwitch from "./components/PullCordSwitch";
+import PublicSocialSlideout from "./components/PublicSocialSlideout";
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
+const publicSocialPaths = new Set([
+  '/home',
+  '/repair-booking',
+  '/about',
+  '/branches',
+  '/contact',
+  '/team',
+  '/public-products',
+  '/download',
+]);
 
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { isAuthenticated, userRole, loading } = useAuth();
@@ -80,6 +91,7 @@ const EmployeeRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 const AppRoutes = () => {
   const { isAuthenticated, userRole, loading } = useAuth();
   const location = useLocation();
+  const isPublicPage = publicSocialPaths.has(location.pathname);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><div className="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full" /></div>;
@@ -152,6 +164,7 @@ const AppRoutes = () => {
 
       <Route path="*" element={<NotFound />} />
       </Routes>
+      {isPublicPage && <PublicSocialSlideout />}
       </div>
     </Suspense>
   );

@@ -8,7 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import Reveal from '@/components/Reveal';
-import { Send, Wrench, Car, Phone, User, Calendar, MessageCircle, CheckCircle, ShoppingBag, MapPin, Clock, X, Shield, ChevronLeft, Settings, Truck } from 'lucide-react';
+import { Send, Wrench, Car, Phone, User, Calendar, MessageCircle, CheckCircle, ShoppingBag, MapPin, Clock, X, Shield, ChevronLeft, Settings, Truck, ArrowUp } from 'lucide-react';
 import brandLogo from '@/assets/el-wageh-brand.png';
 import truckPhoto from '@/assets/volvo-truck.jpg';
 import mechanicPhoto from '@/assets/mercedes-acros.jpg';
@@ -84,7 +84,19 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
   );
   const [trackerPhone, setTrackerPhone] = useState('');
   const [chatOpen, setChatOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const [chatTriggerPosition, setChatTriggerPosition] = useState<{ left: number; top: number } | null>(null);
+  const chatTriggerPointer = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    left: number;
+    top: number;
+  } | null>(null);
+  const chatTriggerWasDragged = useRef(false);
+  const chatTriggerElement = useRef<HTMLButtonElement>(null);
+  const chatTriggerPositionRef = useRef<{ left: number; top: number } | null>(null);
 
   const [form, setForm] = useState({
     customer_name: '',
@@ -124,7 +136,90 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, chatOpen]);
 
+  useEffect(() => {
+    const handleScroll = () => setShowScrollTop(window.scrollY > 360);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const handlePointerMove = (event: PointerEvent) => {
+      const pointer = chatTriggerPointer.current;
+      if (!pointer || pointer.pointerId !== event.pointerId) return;
+
+      const deltaX = event.clientX - pointer.startX;
+      const deltaY = event.clientY - pointer.startY;
+      if (Math.abs(deltaX) + Math.abs(deltaY) < 6 && !chatTriggerWasDragged.current) return;
+
+      chatTriggerWasDragged.current = true;
+      const maxLeft = Math.max(8, window.innerWidth - 64);
+      const maxTop = Math.max(8, window.innerHeight - 64);
+      const position = {
+        left: Math.min(maxLeft, Math.max(8, pointer.left + deltaX)),
+        top: Math.min(maxTop, Math.max(8, pointer.top + deltaY)),
+      };
+      chatTriggerPositionRef.current = position;
+      if (chatTriggerElement.current) {
+        chatTriggerElement.current.style.left = `${position.left}px`;
+        chatTriggerElement.current.style.top = `${position.top}px`;
+        chatTriggerElement.current.style.right = 'auto';
+        chatTriggerElement.current.style.bottom = 'auto';
+      }
+    };
+
+    const handlePointerEnd = (event: PointerEvent) => {
+      if (chatTriggerPointer.current?.pointerId !== event.pointerId) return;
+      chatTriggerPointer.current = null;
+      if (chatTriggerWasDragged.current) {
+        setChatTriggerPosition(chatTriggerPositionRef.current);
+      }
+      if (event.type === 'pointercancel') chatTriggerWasDragged.current = false;
+    };
+
+    const handleResize = () => {
+      setChatTriggerPosition((currentPosition) => {
+        const position = chatTriggerPositionRef.current || currentPosition;
+        if (!position) return null;
+        const clampedPosition = {
+          left: Math.min(Math.max(8, window.innerWidth - 64), Math.max(8, position.left)),
+          top: Math.min(Math.max(8, window.innerHeight - 64), Math.max(8, position.top)),
+        };
+        chatTriggerPositionRef.current = clampedPosition;
+        if (chatTriggerElement.current) {
+          chatTriggerElement.current.style.left = `${clampedPosition.left}px`;
+          chatTriggerElement.current.style.top = `${clampedPosition.top}px`;
+        }
+        return clampedPosition;
+      });
+    };
+
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerEnd);
+    window.addEventListener('pointercancel', handlePointerEnd);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, []);
+
   const primaryColor = cfg.primary_color;
+
+  const handleChatTriggerPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    chatTriggerPointer.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: bounds.left,
+      top: bounds.top,
+    };
+    chatTriggerPositionRef.current = { left: bounds.left, top: bounds.top };
+  };
 
   const fetchCustomerBookings = async (phone: string) => {
     const { data } = await supabase
@@ -411,9 +506,13 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
                       { icon: Settings, label: 'أحدث المعدات' },
                       { icon: Shield, label: 'ضمان على الخدمة' },
                       { icon: Clock, label: 'خدمة سريعة' },
-                    ].map(({ icon: Icon, label }) => (
-                      <div key={label} className="flex min-h-[54px] flex-row items-center justify-center gap-2 rounded-md bg-white px-2 py-2 text-[11px] font-black text-slate-900 sm:min-h-[64px] sm:flex-col sm:gap-1 sm:text-xs">
-                        <Icon className="h-4 w-4 shrink-0 text-red-600 sm:h-5 sm:w-5" />{label}
+                    ].map(({ icon: Icon, label }, index) => (
+                      <div
+                        key={label}
+                        className="hero-service-tile flex min-h-[54px] flex-row items-center justify-center gap-2 rounded-md bg-white px-2 py-2 text-[11px] font-black text-slate-900 sm:min-h-[64px] sm:flex-col sm:gap-1 sm:text-xs"
+                        style={{ animationDelay: `${index * 110}ms` }}
+                      >
+                        <Icon className="hero-service-icon h-4 w-4 shrink-0 text-red-600 sm:h-5 sm:w-5" />{label}
                       </div>
                     ))}
                   </div>
@@ -424,7 +523,7 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
             <Reveal>
               <section dir="ltr" className="mx-3 grid overflow-hidden rounded-lg border-y-2 border-red-600 bg-white sm:mx-4 md:mx-auto md:max-w-7xl md:grid-cols-[.9fr_1.1fr]">
                 <div className="relative aspect-[4/3] min-h-[210px] overflow-hidden md:aspect-auto md:min-h-[270px]">
-                  <img src={mechanicPhoto} alt="مرسيدس أكتروس أثناء الصيانة" className="absolute inset-0 h-full w-full object-cover object-center" />
+                  <img src={mechanicPhoto} alt="مرسيدس أكتروس أثناء الصيانة" className="home-feature-photo absolute inset-0 h-full w-full object-cover object-center" />
                   <div className="absolute inset-0 border-[10px] border-red-600/90 md:border-[14px]" />
                 </div>
                 <div dir="rtl" className="flex flex-col justify-center px-4 py-6 text-right sm:px-8 md:py-10">
@@ -475,8 +574,12 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
                   <Phone className="h-6 w-6 text-red-600" />
                 </div>
                 <div className="grid gap-3 p-4 md:grid-cols-2">
-                  {CONTACT_BRANCHES.map((branch) => (
-                    <div key={branch.name} className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                  {CONTACT_BRANCHES.map((branch, index) => (
+                    <div
+                      key={branch.name}
+                      className="home-contact-card rounded-xl border border-slate-100 bg-slate-50 p-3"
+                      style={{ animationDelay: `${index * 90}ms` }}
+                    >
                       <h4 className="mb-2 flex items-center gap-2 font-cairo text-sm font-black text-slate-900">
                         <MapPin className="h-4 w-4 text-red-600" />
                         {branch.name}
@@ -628,14 +731,41 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
 
       <PublicSiteFooter />
 
+      {showScrollTop && (
+        <button
+          type="button"
+          className="scroll-to-top fixed z-[60] flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-red-600 text-white shadow-lg hover:bg-red-700"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="الرجوع لأعلى الصفحة"
+          title="الرجوع لأعلى الصفحة"
+        >
+          <ArrowUp className="h-5 w-5" />
+        </button>
+      )}
+
       {/* Floating Chat Bot */}
       {!chatOpen && (
         <button
-          onClick={() => setChatOpen(true)}
-          className="chatbot-trigger fixed bottom-20 left-3 z-[65] flex h-14 w-14 items-center justify-center overflow-visible rounded-full border-2 border-white bg-[#090909] shadow-[0_8px_28px_rgba(15,23,42,.35)] ring-2 ring-red-600/70 transition-transform hover:scale-105 sm:left-5 md:bottom-auto md:top-[62%]"
+          ref={chatTriggerElement}
+          onClick={() => {
+            if (chatTriggerWasDragged.current) {
+              chatTriggerWasDragged.current = false;
+              return;
+            }
+            setChatOpen(true);
+          }}
+          onPointerDown={handleChatTriggerPointerDown}
+          style={chatTriggerPosition ? {
+            left: `${chatTriggerPosition.left}px`,
+            top: `${chatTriggerPosition.top}px`,
+            right: 'auto',
+            bottom: 'auto',
+          } : undefined}
+          className="chatbot-trigger fixed bottom-20 left-3 z-[65] flex h-14 w-14 touch-none cursor-grab items-center justify-center overflow-visible rounded-full border-2 border-white bg-[#090909] shadow-[0_8px_28px_rgba(15,23,42,.35)] ring-2 ring-red-600/70 active:cursor-grabbing sm:left-5 md:bottom-auto md:top-[62%]"
           aria-label="افتح المساعد الذكي"
+          title="اسحب الزر لتحريكه، واضغط لفتح المساعد"
         >
-          <img src={brandLogo} alt="" className="h-12 w-12 rounded-full object-contain" />
+          <img src={brandLogo} alt="" className="relative z-10 h-12 w-12 rounded-full object-contain" />
           <span className="absolute -top-1 -right-1 h-3 w-3 animate-pulse rounded-full border-2 border-white bg-green-500" />
         </button>
       )}
