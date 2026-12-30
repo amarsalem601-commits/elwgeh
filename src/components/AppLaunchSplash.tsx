@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import appLogo from '@/assets/el-wageh-brand.png';
+import MovingEyes from '@/components/MovingEyes';
 
 const pendingKey = 'elwageh:show-welcome';
 
@@ -49,6 +50,7 @@ const AppLaunchSplash: React.FC = () => {
     >
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(220,38,38,.18),transparent_55%)]" />
       <div className="relative flex flex-col items-center">
+        <MovingEyes />
         <img
           src={appLogo}
           alt="الوجيه"
