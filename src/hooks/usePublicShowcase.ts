@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
 export interface TeamMember {
   id: string;
@@ -54,6 +54,11 @@ export function usePublicShowcase() {
     let active = true;
 
     const load = async () => {
+      if (!isSupabaseConfigured) {
+        if (active) setLoading(false);
+        return;
+      }
+
       try {
         const [teamResult, productsResult] = await Promise.all([
           supabase.from('team_members').select('*').order('display_order', { ascending: true }),

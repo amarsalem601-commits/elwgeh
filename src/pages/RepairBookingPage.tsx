@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,10 +15,13 @@ import { BRANCHES, CONTACT_BRANCHES, PHONES } from '@/data/companyInfo';
 import PublicSiteHeader from '@/components/PublicSiteHeader';
 import PublicSiteFooter from '@/components/PublicSiteFooter';
 import Lanyard from '@/components/Lanyard/Lanyard';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
 type Msg = { role: 'user' | 'assistant'; content: string };
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/repair-chat`;
+const CHAT_URL = import.meta.env.VITE_SUPABASE_URL
+  ? `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/repair-chat`
+  : '';
 
 const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
   pending: { label: 'قيد الانتظار', color: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400', icon: Clock },
@@ -123,6 +125,7 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
 
   useEffect(() => {
     const fetchSettings = async () => {
+      if (!isSupabaseConfigured) return;
       const { data } = await supabase.from('repair_page_settings').select('*');
       const map: Record<string, string> = { ...defaultSettings };
       if (data) data.forEach((r: any) => { map[r.setting_key] = r.setting_value; });
@@ -241,6 +244,9 @@ const RepairBookingPage: React.FC<RepairBookingPageProps> = ({ mode = 'booking' 
     const allMessages = [...messages, userMsg];
 
     try {
+      if (!CHAT_URL) {
+        throw new Error('خدمة المساعد غير مهيأة على هذا الخادم');
+      }
       const resp = await fetch(CHAT_URL, {
         method: 'POST',
         headers: {

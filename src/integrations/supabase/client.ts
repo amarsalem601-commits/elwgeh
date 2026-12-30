@@ -3,8 +3,12 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const configuredUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+const configuredKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+export const isSupabaseConfigured = Boolean(configuredUrl && configuredKey);
+
+const SUPABASE_URL = configuredUrl || 'http://127.0.0.1:54321';
+const SUPABASE_PUBLISHABLE_KEY = configuredKey || 'missing-local-preview-key';
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";

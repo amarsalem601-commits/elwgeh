@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
 interface ThemeContextType {
   isDark: boolean;
@@ -31,6 +31,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     let active = true;
+    if (!isSupabaseConfigured) return () => { active = false; };
+
     supabase
       .from('repair_page_settings')
       .select('setting_value')
